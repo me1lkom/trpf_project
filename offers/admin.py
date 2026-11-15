@@ -25,4 +25,3 @@ class OfferAdmin(admin.ModelAdmin):
     @admin.display(description="Страна", )
     def product_country(self, obj):
         return obj.product.country
-    

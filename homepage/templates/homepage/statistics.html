@@ -13,7 +13,7 @@
 
       <p class="card-text">
         <strong>Всего товаров:</strong>
-        {{ count_products }}
+        {{ products_count }}
       </p>
 
       <p class="card-text">
@@ -35,6 +35,16 @@
         <strong>Всего активных предложений:</strong>
         {{ count_active_offers }}
       </p>
+
+      <p class="card-text">
+        <strong>Всего приостановленных предложений:</strong>
+        {{ count_paused_offers }}
+      </p>
+
+      <p class="card-text">
+        <strong>Всего архивированных предложений:</strong>
+        {{ count_archived_offers }}
+      </p>
     </div>
   </div>
 
@@ -44,7 +54,10 @@
     <thead>
       <tr>
         <th>Товар</th>
-        <th>Количество предложений</th>
+        <th>Всего</th>
+        <th>Активных</th>
+        <th>Приостановленных</th>
+        <th>Архивированных</th>
       </tr>
     </thead>
     <tbody>
@@ -52,10 +65,13 @@
         <tr>
           <td>{{ item.name }}</td>
           <td>{{ item.count_offers }}</td>
+          <td>{{ item.count_active_offers }}</td>
+          <td>{{ item.count_paused_offers }}</td>
+          <td>{{ item.count_archived_offers }}</td>
         </tr>
       {% empty %}
         <tr>
-          <td colspan="2">Данные отсутствуют.</td>
+          <td colspan="5">Данные отсутствуют.</td>
         </tr>
       {% endfor %}
     </tbody>
@@ -67,7 +83,10 @@
     <thead>
       <tr>
         <th>Поставщик</th>
-        <th>Количество предложений</th>
+        <th>Всего</th>
+        <th>Активных</th>
+        <th>Приостановленных</th>
+        <th>Архивированных</th>
       </tr>
     </thead>
     <tbody>
@@ -75,6 +94,9 @@
         <tr>
           <td>{{ item.name }}</td>
           <td>{{ item.count_offers }}</td>
+          <td>{{ item.count_active_offers }}</td>
+          <td>{{ item.count_paused_offers }}</td>
+          <td>{{ item.count_archived_offers }}</td>
         </tr>
       {% empty %}
         <tr>

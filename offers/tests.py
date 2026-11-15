@@ -1,11 +1,12 @@
 from django.test import TestCase
+from django.urls import reverse
 
 from offers.models import Offer
 from products.models import Product
 from suppliers.models import Supplier
 
 
-class OfferStatusTests(TestCase):
+class OfferTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         product = Product.objects.create(
@@ -73,4 +74,46 @@ class OfferStatusTests(TestCase):
         self.assertEqual(
             archived_offer.first().pk,
             self.archived_offer.pk,
+        )
+
+    def test_offer_list_shows_only_active(self):
+        response = self.client.get(reverse("offers:list"))
+
+        self.assertEqual(response.status_code, 200)
+
+        page_obj = response.context["page_obj"]
+        visible_offers = list(page_obj.object_list)
+
+        self.assertEqual(len(visible_offers), 1)
+        self.assertEqual(
+            visible_offers[0].pk,
+            self.active_offer.pk
+        )
+
+    def test_offer_detail_available_only_for_active(self):
+        active_url = reverse(
+            "offers:detail",
+            args=[self.active_offer.pk]
+        )
+
+        paused_url = reverse(
+            "offers:detail",
+            args=[self.paused_offer.pk]
+        )
+
+        archived_url = reverse(
+            "offers:detail",
+            args=[self.archived_offer.pk]
+        )
+
+        self.assertEqual(
+            self.client.get(active_url).status_code, 200
+        )
+
+        self.assertEqual(
+            self.client.get(paused_url).status_code, 404
+        )
+
+        self.assertEqual(
+            self.client.get(archived_url).status_code, 404
         )

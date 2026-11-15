@@ -4,7 +4,7 @@ from .models import Supplier, SupplierMember
 
 class MemberInline(admin.TabularInline):
     model = SupplierMember
-    # Не сработало, выдели и объясни почему. пока что скипнул, делал дальше
+
     fields = ("user", "user_email", )
     readonly_fields = ("user_email", )
     extra = 0

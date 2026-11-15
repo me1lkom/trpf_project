@@ -20,6 +20,14 @@ def statistics(request: HttpRequest) -> HttpResponse:
             count_active_offers=Count(
                 'offers',
                 filter=Q(offers__status=Offer.Status.ACTIVE)
+            ),
+            count_paused_offers=Count(
+                'offers',
+                filter=Q(offers__status=Offer.Status.PAUSED)
+            ),
+            count_archived_offers=Count(
+                'offers',
+                filter=Q(offers__status=Offer.Status.ARCHIVED)
             )
         )
         .order_by('id')
@@ -32,29 +40,45 @@ def statistics(request: HttpRequest) -> HttpResponse:
             count_active_offers=Count(
                 'offers',
                 filter=Q(offers__status=Offer.Status.ACTIVE)
+            ),
+            count_paused_offers=Count(
+                'offers',
+                filter=Q(offers__status=Offer.Status.PAUSED)
+            ),
+            count_archived_offers=Count(
+                'offers',
+                filter=Q(offers__status=Offer.Status.ARCHIVED)
             )
         )
         .order_by('id')
     )
 
-    count_offers: int = Offer.objects.count()
-
-    count_active_offers: int = Offer.objects.active().count()
+    offer_counts = Offer.objects.aggregate(
+        count_offers=Count("id"),
+        count_active_offers=Count(
+            "id",
+            filter=Q(status=Offer.Status.ACTIVE)
+        ),
+        count_paused_offers=Count(
+            "id",
+            filter=Q(status=Offer.Status.PAUSED)
+        ),
+        count_archived_offers=Count(
+            "id",
+            filter=Q(status=Offer.Status.ARCHIVED)
+        ),
+    )
 
     count_suppliers: int = Supplier.objects.count()
 
     count_users: int = User.objects.count()
 
-    count_products: int = Product.objects.count()
-
     context: dict[str, int | QuerySet[Product] | QuerySet[Supplier]] = {
         'offers_to_suppliers': offers_to_suppliers,
         'offers_to_products': offers_to_products,
-        'count_offers': count_offers,
-        'count_active_offers': count_active_offers,
+        **offer_counts,
         'count_suppliers': count_suppliers,
         'count_users': count_users,
-        'count_products': count_products
     }
 
     return render(request, 'homepage/statistics.html', context)

@@ -44,7 +44,7 @@ def supplier_details(request: HttpRequest, supplier_id: int) -> HttpResponse:
         pk=supplier_id
     )
 
-    offers: QuerySet[Offer] = supplier.offers.all()
+    offers: QuerySet[Offer] = supplier.active_offers
     members: QuerySet[SupplierMember] = supplier.members.all()
 
     context = {
