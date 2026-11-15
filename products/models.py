@@ -1,4 +1,7 @@
 from django.db import models
+from django.utils.text import slugify
+from unidecode import unidecode
+from django.urls import reverse
 
 
 class Product(models.Model):
@@ -15,12 +18,41 @@ class Product(models.Model):
         help_text="Укажите страну производителя."
     )
 
+    slug = models.SlugField(
+        max_length=180,
+        unique=True,
+        editable=False,
+        verbose_name="URL-идентификатор",
+    )
+
     class Meta:
         verbose_name = "Продукт"
         verbose_name_plural = "Продукты"
 
     def __str__(self) -> str:
         return str(self.name)
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            transliterated_name = unidecode(self.name)
+            base_slug = slugify(transliterated_name) or "product"
+
+            if self.pk:
+                self.slug = f"{base_slug}-{self.pk}"
+            else:
+                super().save(*args, **kwargs)
+
+                self.slug = f"{base_slug}-{self.pk}"
+                super().save(update_fields=["slug"])
+                return
+
+        super().save(*args, **kwargs)
+
+    def get_absolute_url(self):
+        return reverse(
+            "products:detail",
+            kwargs={"slug": self.slug},
+        )
 
 
 class ProductBuyers(models.Model):

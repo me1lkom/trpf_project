@@ -16,14 +16,16 @@ def product_list(request: HttpRequest) -> HttpResponse:
     return render(request, 'products/product_list.html', context)
 
 
-def product_details(request: HttpRequest, product_id: int) -> HttpResponse:
+def product_details(request: HttpRequest, slug: str) -> HttpResponse:
     product: Product = get_object_or_404(
         Product.objects.select_related(
             'buyer_record__user',
             'buyer_record__supplier'
         ),
-        pk=product_id
+        slug=slug
     )
+
+    product_id = product.pk
 
     buyer = getattr(product, 'buyer_record', None)
 
@@ -46,10 +48,9 @@ def product_details(request: HttpRequest, product_id: int) -> HttpResponse:
     sort = request.GET.get('sort', 'default')
     sorting = order_by.get(sort, order_by['default'])
 
-    print(sort, sorting)
-
     offers: QuerySet[Offer] = (
         Offer.objects
+        .active()
         .filter(product_id=product_id)
         .select_related('supplier')
         .order_by(sorting)
@@ -57,6 +58,7 @@ def product_details(request: HttpRequest, product_id: int) -> HttpResponse:
 
     price_stat = (
         Offer.objects
+        .active()
         .filter(product_id=product_id)
         .aggregate(
             min_price=Min('price'),

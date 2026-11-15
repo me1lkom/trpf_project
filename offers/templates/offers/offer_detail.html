@@ -33,6 +33,10 @@
           <strong>Срок доставки:</strong>
           {{ offer.delivery_time_days }} дней
         </li>
+        <li class="list-group-item">
+          <strong>Цена минимальной партии:</strong>
+          {{ offer.min_order_price|floatformat:2 }} ₽
+        </li>
       </ul>
       <h6 class="mt-3">Заказчик</h6>
       <ul class="list-group">

@@ -27,6 +27,11 @@
         <strong>Страна произовдства:</strong>
         {{ offer.product.country }}
       </div>
+
+      <div class="col-md-4">
+        <strong>Цена минимальной партии:</strong>
+        {{ offer.min_order_price|floatformat:2 }} ₽
+      </div>
     </div>
 
     <a href="{% url 'offers:detail' offer.id %}" class="btn btn-primary">Подробнее</a>

@@ -1,6 +1,6 @@
 from django.shortcuts import render, get_object_or_404
 from django.http import HttpRequest, HttpResponse
-from django.db.models import QuerySet
+from django.db.models import QuerySet, F
 from offers.models import Offer
 from suppliers.models import Supplier
 from django.core.paginator import Paginator
@@ -18,14 +18,17 @@ def offer_list(request: HttpRequest) -> HttpResponse:
     sort = request.GET.get('sort', 'default')
     sorting = order_by.get(sort, order_by['default'])
 
-   
     offers: QuerySet[Offer] = (
         Offer.objects
+        .active()
         .select_related('product', 'supplier')
         .order_by(sorting)
+        .annotate(
+            min_order_price=F("price")*F("min_lots")
+        )
     )
 
-    suppliers: QuerySet[Supplier]  = Supplier.objects.order_by('name')
+    suppliers: QuerySet[Supplier] = Supplier.objects.order_by('name')
 
     filters: dict[str, str] = {
         'max_price': request.GET.get('max_price', default=''),
@@ -34,7 +37,6 @@ def offer_list(request: HttpRequest) -> HttpResponse:
         'exclude_supplier': request.GET.get('exclude_supplier', default='')
     }
     supplier_selected = 0
-
 
     if filters['country'] != '':
         offers = offers.filter(
@@ -50,12 +52,12 @@ def offer_list(request: HttpRequest) -> HttpResponse:
     if filters['max_price'].replace('.', '', 1).isdigit():
         max_price = float(filters['max_price'])
         if max_price > 0:
-            offers = offers.filter(price__lte=max_price)
+            offers = offers.up_to_price(max_price)
 
     if filters['max_delivery'].isdigit():
         max_delivery = int(filters['max_delivery'])
         if max_delivery > 0:
-            offers = offers.filter(delivery_time_days__lte=max_delivery)
+            offers = offers.up_to_delivery_time_days(max_delivery)
 
     paginator = Paginator(offers, 5)
     page_obj = paginator.get_page(request.GET.get('page'))
@@ -73,11 +75,16 @@ def offer_list(request: HttpRequest) -> HttpResponse:
 
 def offer_details(request: HttpRequest, offer_id: int) -> HttpResponse:
     offer: Offer = get_object_or_404(
-        Offer.objects.select_related(
+        Offer.objects
+        .active()
+        .select_related(
             'product',
             'supplier',
             'product__buyer_record__user',
             'product__buyer_record__supplier'
+        )
+        .annotate(
+            min_order_price=F("price")*F("min_lots")
         ),
         pk=offer_id
     )

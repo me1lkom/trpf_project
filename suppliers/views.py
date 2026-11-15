@@ -1,6 +1,6 @@
 from django.shortcuts import render, get_object_or_404
 from django.http import HttpRequest, HttpResponse
-from django.db.models import QuerySet
+from django.db.models import QuerySet, Prefetch
 from suppliers.models import Supplier, SupplierMember
 from offers.models import Offer
 
@@ -34,7 +34,11 @@ def supplier_list(request: HttpRequest) -> HttpResponse:
 def supplier_details(request: HttpRequest, supplier_id: int) -> HttpResponse:
     supplier: Supplier = get_object_or_404(
         Supplier.objects.prefetch_related(
-            'offers__product',
+            Prefetch(
+                'offers',
+                queryset=(Offer.objects.active().select_related("product")),
+                to_attr="active_offers",
+            ),
             'members__user',
         ),
         pk=supplier_id

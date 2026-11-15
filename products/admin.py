@@ -11,6 +11,7 @@ class OfferInline(admin.TabularInline):
         "price",
         "min_lots",
         "delivery_time_days",
+        "status",
     )
     extra = 0
     can_delete = False
@@ -36,6 +37,7 @@ class ProductAdmin(admin.ModelAdmin):
     readonly_fields = ("id", )
     ordering = ("id",)
     list_per_page = 20
+    view_on_site = True
 
     inlines = (OfferInline, ProductBuyersInline, )
 
