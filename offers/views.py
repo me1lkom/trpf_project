@@ -1,76 +1,83 @@
-from django.shortcuts import render, get_object_or_404
+from django.shortcuts import render, get_object_or_404, redirect
 from django.http import HttpRequest, HttpResponse
+from django.views.decorators.http import require_POST
 from django.db.models import QuerySet, F
+from django.contrib.admin.views.decorators import staff_member_required
 from offers.models import Offer
-from suppliers.models import Supplier
 from django.core.paginator import Paginator
+from .forms import OfferFilterForm, OfferForm
 
 
 def offer_list(request: HttpRequest) -> HttpResponse:
+    form = OfferFilterForm(request.GET or None)
 
     order_by = {
-        'default': 'id',
-        'price': 'price',
-        'delivery': 'delivery_time_days',
-        'supplier_name': 'supplier__name'
+        "default": "id",
+        "price": "price",
+        "delivery": "delivery_time_days",
+        "supplier_name": "supplier__name",
     }
-
-    sort = request.GET.get('sort', 'default')
-    sorting = order_by.get(sort, order_by['default'])
 
     offers: QuerySet[Offer] = (
         Offer.objects
         .active()
-        .select_related('product', 'supplier')
-        .order_by(sorting)
+        .select_related("product", "supplier")
         .annotate(
-            min_order_price=F("price")*F("min_lots")
+            min_order_price=F("price") * F("min_lots")
         )
     )
 
-    suppliers: QuerySet[Supplier] = Supplier.objects.order_by('name')
+    sort = "default"
 
-    filters: dict[str, str] = {
-        'max_price': request.GET.get('max_price', default=''),
-        'max_delivery': request.GET.get('max_delivery', default=''),
-        'country': request.GET.get('country', default=''),
-        'exclude_supplier': request.GET.get('exclude_supplier', default='')
-    }
-    supplier_selected = 0
+    if form.is_valid():
+        data = form.cleaned_data
 
-    if filters['country'] != '':
-        offers = offers.filter(
-            product__country__icontains=filters['country']
-        )
+        sort = data["sort"] or "default"
 
-    if filters['exclude_supplier'].isdigit():
-        offers = offers.exclude(
-            supplier_id=int(filters['exclude_supplier'])
-        )
-        supplier_selected = int(filters['exclude_supplier'])
+        if data["country"]:
+            offers = offers.filter(
+                product__country__icontains=data["country"]
+            )
 
-    if filters['max_price'].replace('.', '', 1).isdigit():
-        max_price = float(filters['max_price'])
-        if max_price > 0:
-            offers = offers.up_to_price(max_price)
+        if data["exclude_supplier"]:
+            offers = offers.exclude(
+                supplier=data["exclude_supplier"]
+            )
 
-    if filters['max_delivery'].isdigit():
-        max_delivery = int(filters['max_delivery'])
-        if max_delivery > 0:
-            offers = offers.up_to_delivery_time_days(max_delivery)
+        if data["max_price"] is not None:
+            if data["max_price"] > 0:
+                offers = offers.up_to_price(
+                    data["max_price"]
+                )
+
+        if data["max_delivery"] is not None:
+            if data["max_delivery"] > 0:
+                offers = offers.up_to_delivery_time_days(
+                    data["max_delivery"]
+                )
+
+    offers = offers.order_by(
+        order_by[sort],
+        "id",
+    )
 
     paginator = Paginator(offers, 5)
-    page_obj = paginator.get_page(request.GET.get('page'))
+    page_obj = paginator.get_page(
+        request.GET.get("page")
+    )
 
     context = {
-        'offers': page_obj,
-        'page_obj': page_obj,
-        'suppliers': suppliers,
-        'sort': sort,
-        'supplier_selected': supplier_selected
+        "form": form,
+        "offers": page_obj,
+        "page_obj": page_obj,
+        "sort": sort,
     }
 
-    return render(request, "offers/offer_list.html", context)
+    return render(
+        request,
+        "offers/offer_list.html",
+        context,
+    )
 
 
 def offer_details(request: HttpRequest, offer_id: int) -> HttpResponse:
@@ -112,3 +119,69 @@ def offer_details(request: HttpRequest, offer_id: int) -> HttpResponse:
         "offers/offer_detail.html",
         context
     )
+
+
+@staff_member_required
+def offer_create(request: HttpRequest) -> HttpResponse:
+    if request.method == "POST":
+        form = OfferForm(request.POST)
+
+        if form.is_valid():
+            offer = form.save()
+
+            return redirect(
+                "offers:detail",
+                offer_id=offer.pk,
+            )
+    else:
+        form = OfferForm()
+
+    return render(
+        request,
+        "offers/offer_form.html",
+        {"form": form},
+    )
+
+
+@staff_member_required
+def offer_update(request: HttpRequest, offer_id: int) -> HttpResponse:
+    offer = get_object_or_404(
+        Offer.objects.active(),
+        pk=offer_id,
+    )
+
+    if request.method == "POST":
+        form = OfferForm(request.POST, instance=offer)
+
+        if form.is_valid():
+            form.save()
+
+            return redirect(
+                "offers:detail",
+                offer_id=offer.pk,
+            )
+    else:
+        form = OfferForm(instance=offer)
+
+    return render(
+        request,
+        "offers/offer_form.html",
+        {
+            "form": form,
+            "offer": offer,
+        },
+    )
+
+
+@staff_member_required
+@require_POST
+def offer_archive(request: HttpRequest, offer_id: int) -> HttpResponse:
+    offer = get_object_or_404(
+        Offer.objects.active(),
+        pk=offer_id,
+    )
+
+    offer.status = Offer.Status.ARCHIVED
+    offer.save(update_fields=["status"])
+
+    return redirect("offers:list")

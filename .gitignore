@@ -70,4 +70,7 @@ cover/
 *.swo
 
 # DB
-*.sqlite3
+*.sqlite
+
+# Media
+/media/

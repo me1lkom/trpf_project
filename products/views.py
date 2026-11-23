@@ -1,9 +1,11 @@
-from django.shortcuts import render, get_object_or_404
+from django.shortcuts import render, get_object_or_404, redirect
+from django.contrib.admin.views.decorators import staff_member_required
 from django.http import HttpRequest, HttpResponse
 from django.db.models import QuerySet, Min, Max, Avg
 from django.db.models.functions import Round
 from products.models import Product
 from offers.models import Offer
+from .forms import ProductForm
 
 
 def product_list(request: HttpRequest) -> HttpResponse:
@@ -79,4 +81,35 @@ def product_details(request: HttpRequest, slug: str) -> HttpResponse:
         request,
         'products/product_detail.html',
         context
+    )
+
+
+@staff_member_required
+def product_update(request: HttpRequest, slug: str) -> HttpResponse:
+    product = get_object_or_404(
+        Product,
+        slug=slug,
+    )
+
+    if request.method == "POST":
+        form = ProductForm(
+            request.POST,
+            request.FILES,
+            instance=product,
+        )
+
+        if form.is_valid():
+            form.save()
+
+            return redirect(product.get_absolute_url())
+    else:
+        form = ProductForm(instance=product)
+
+    return render(
+        request,
+        "products/product_form.html",
+        {
+            "form": form,
+            "product": product,
+        },
     )

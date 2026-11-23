@@ -25,6 +25,13 @@ class Product(models.Model):
         verbose_name="URL-идентификатор",
     )
 
+    image = models.ImageField(
+        upload_to="products/",
+        blank=True,
+        null=True,
+        verbose_name="Изображение",
+    )
+
     class Meta:
         verbose_name = "Продукт"
         verbose_name_plural = "Продукты"

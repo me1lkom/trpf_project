@@ -9,6 +9,16 @@
     <div class="card-body">
       <h1 class="card-title">{{ product.name }}</h1>
 
+      {% if request.user.is_staff %}
+        <a href="{% url 'products:update' product.slug %}" class="btn btn-warning mb-3">Редактировать товар</a>
+      {% endif %}
+
+      {% if product.image %}
+        <img src="{{ product.image.url }}" alt="{{ product.name }}" class="img-fluid rounded mb-3" style="max-height: 350px; object-fit: contain;" />
+      {% else %}
+        <p class="text-muted">Изображение товара не загружено.</p>
+      {% endif %}
+
       <p class="card-text">
         <strong>ID:</strong> {{ product.id }}
       </p>

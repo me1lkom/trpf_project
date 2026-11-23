@@ -5,3 +5,4 @@ mypy>=1.18
 django-stubs>=5.2,<6
 django-debug-toolbar==8.0.0
 Unidecode==1.4.0
+Pillow>=11.0

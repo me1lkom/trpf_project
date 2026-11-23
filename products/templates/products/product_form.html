@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+
+{% block title %}
+  Редактирование товара
+{% endblock %}
+
+{% block content %}
+  <h1 class="mb-4">Редактирование товара: {{ product.name }}</h1>
+
+  <form method="post" enctype="multipart/form-data" class="card" novalidate>
+    {% csrf_token %}
+
+    <div class="card-body">
+      {% for error in form.non_field_errors %}
+        <div class="alert alert-danger">{{ error }}</div>
+      {% endfor %}
+
+      {% for field in form %}
+        <div class="mb-3">
+          {{ field.label_tag }}
+          {{ field }}
+
+          {% if field.help_text %}
+            <div class="form-text">{{ field.help_text }}</div>
+          {% endif %}
+
+          {% for error in field.errors %}
+            <div class="text-danger small mt-1">{{ error }}</div>
+          {% endfor %}
+        </div>
+      {% endfor %}
+
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Сохранить изменения</button>
+
+        <a href="{{ product.get_absolute_url }}" class="btn btn-outline-secondary">Отмена</a>
+      </div>
+    </div>
+  </form>
+{% endblock %}

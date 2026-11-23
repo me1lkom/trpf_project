@@ -85,5 +85,16 @@
       </ul>
     </div>
   </div>
+
+  {% if request.user.is_staff %}
+    <a href="{% url 'offers:update' offer.pk %}" class="btn btn-warning mt-3">Редактировать</a>
+
+    <form method="post" action="{% url 'offers:archive' offer.pk %}" class="d-inline-block ms-2">
+      {% csrf_token %}
+
+      <button type="submit" class="btn btn-danger mt-3">Архивировать</button>
+    </form>
+  {% endif %}
+
   <a href="{% url 'offers:list' %}" class="btn btn-outline-secondary mt-3">← к списку предложений</a>
 {% endblock %}
