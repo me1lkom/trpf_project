@@ -45,16 +45,14 @@ def offer_list(request: HttpRequest) -> HttpResponse:
             )
 
         if data["max_price"] is not None:
-            if data["max_price"] > 0:
-                offers = offers.up_to_price(
-                    data["max_price"]
-                )
+            offers = offers.up_to_price(
+                data["max_price"]
+            )
 
         if data["max_delivery"] is not None:
-            if data["max_delivery"] > 0:
-                offers = offers.up_to_delivery_time_days(
-                    data["max_delivery"]
-                )
+            offers = offers.up_to_delivery_time_days(
+                data["max_delivery"]
+            )
 
     offers = offers.order_by(
         order_by[sort],
