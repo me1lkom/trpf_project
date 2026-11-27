@@ -1,4 +1,5 @@
 from django.db import models
+from django.db import transaction
 
 
 class OfferQuerySet(models.QuerySet):
@@ -73,3 +74,18 @@ class Offer(models.Model):
 
     def __str__(self) -> str:
         return f'Предложение {self.id}'
+
+    @transaction.atomic
+    def save(self, *args, **kwargs):
+        from products.models import Product
+
+        super().save(*args, **kwargs)
+
+        products = Product.objects.filter(
+            selected_offer_id=self.pk,
+        )
+
+        if self.status == self.Status.ACTIVE:
+            products = products.exclude(pk=self.product_id)
+
+        products.update(selected_offer=None)

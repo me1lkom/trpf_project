@@ -1,6 +1,18 @@
 from django import forms
 
 from .models import Product
+from offers.models import Offer
+
+
+def __init__(self, *args, **kwargs):
+    super().__init__(*args, **kwargs)
+
+    if "selected_offer" in self.fields:
+        self.fields["selected_offer"].queryset = (
+            Offer.objects.active().filter(
+                product_id=self.instance.pk,
+            )
+        )
 
 
 class ProductForm(forms.ModelForm):
@@ -14,6 +26,7 @@ class ProductForm(forms.ModelForm):
             "image",
             "buyer_user",
             "buyer_supplier",
+            "selected_offer",
         )
 
         widgets = {
@@ -38,6 +51,9 @@ class ProductForm(forms.ModelForm):
             "buyer_supplier": forms.Select(
                 attrs={"class": "form-select"}
             ),
+            "selected_offer": forms.Select(
+                attrs={"class": "form-select"}
+            ),
         }
 
         help_texts = {
@@ -45,4 +61,6 @@ class ProductForm(forms.ModelForm):
                 "Укажите покупателя, если он является физическим лицом.",
             "buyer_supplier":
                 "Укажите покупателя, если он является организацией.",
+            "selected_offer":
+                "Выберите наиболее подходящее предложение.",
         }

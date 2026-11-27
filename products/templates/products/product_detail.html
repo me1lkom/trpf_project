@@ -90,6 +90,9 @@
       <div class="card-body">
         <h5 class="card-title">{{ offer.supplier.name }}</h5>
 
+        {% if product.selected_offer_id == offer.pk %}
+          <span class="badge bg-success mb-3">Выбранное предложение</span>
+        {% endif %}
         <ul class="list-group">
           <li class="list-group-item">
             <strong>Цена:</strong> {{ offer.price }} ₽

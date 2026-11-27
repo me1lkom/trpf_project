@@ -2,6 +2,8 @@ from django.db import models
 from django.utils.text import slugify
 from unidecode import unidecode
 from django.urls import reverse
+from django.core.exceptions import ValidationError
+from offers.models import Offer
 
 
 class Product(models.Model):
@@ -50,6 +52,15 @@ class Product(models.Model):
         verbose_name="Покупатель — организация",
     )
 
+    selected_offer = models.ForeignKey(
+        'offers.Offer',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='+',
+        verbose_name="Выбранное предложение",
+    )
+
     @property
     def buyer(self):
         return self.buyer_user or self.buyer_supplier
@@ -87,6 +98,21 @@ class Product(models.Model):
 
     def __str__(self) -> str:
         return str(self.name)
+
+    def clean(self):
+        super().clean()
+
+        if self.selected_offer_id is None:
+            return
+
+        if not Offer.objects.active().filter(
+            pk=self.selected_offer_id,
+            product_id=self.pk,
+        ).exists():
+            raise ValidationError(
+                "Выбранное предложение должно быть активным "
+                "и относиться к данному товару."
+            )
 
     def save(self, *args, **kwargs):
         if not self.slug:

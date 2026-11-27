@@ -2,6 +2,7 @@ from django.contrib import admin
 from django.db.models import Count
 from .models import Product
 from offers.models import Offer
+from .forms import ProductForm
 
 
 class OfferInline(admin.TabularInline):
@@ -19,6 +20,8 @@ class OfferInline(admin.TabularInline):
 
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
+    form = ProductForm
+
     list_display = (
         "id",
         "name",
@@ -26,6 +29,7 @@ class ProductAdmin(admin.ModelAdmin):
         "country",
         "buyer",
         "buyer_type",
+        "selected_offer",
         "offers_count",
     )
     search_fields = (
@@ -52,6 +56,7 @@ class ProductAdmin(admin.ModelAdmin):
         return qs.select_related(
             "buyer_user",
             "buyer_supplier",
+            "selected_offer",
         ).annotate(
             offers_total=Count("offers")
         )
