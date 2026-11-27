@@ -21,25 +21,16 @@ def product_list(request: HttpRequest) -> HttpResponse:
 def product_details(request: HttpRequest, slug: str) -> HttpResponse:
     product: Product = get_object_or_404(
         Product.objects.select_related(
-            'buyer_record__user',
-            'buyer_record__supplier'
+            'buyer_user',
+            'buyer_supplier'
         ),
         slug=slug
     )
 
     product_id = product.pk
 
-    buyer = getattr(product, 'buyer_record', None)
-
-    if buyer is None:
-        buyers_name = None
-        buyers_type = None
-    elif buyer.user_id is not None:
-        buyers_name = buyer.user.name
-        buyers_type = 'Физ лицо'
-    else:
-        buyers_name = buyer.supplier.name
-        buyers_type = 'Организация'
+    buyers_name = product.buyer.name
+    buyers_type = product.buyer_type
 
     order_by = {
         'default': 'id',

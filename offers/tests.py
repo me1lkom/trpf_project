@@ -5,15 +5,22 @@ from django.contrib.auth import get_user_model
 from offers.models import Offer
 from products.models import Product
 from suppliers.models import Supplier
+from users.models import User
 
 
 class OfferTests(TestCase):
     @classmethod
     def setUpTestData(cls):
+        buyer = User.objects.create(
+            name="Тестовый покупатель",
+            email="buyer@example.com",
+        )
+
         product = Product.objects.create(
             name="Тестовый товар",
             description="Описание",
-            country="Россия"
+            country="Россия",
+            buyer_user=buyer,
         )
 
         supplier = Supplier.objects.create(
@@ -129,10 +136,16 @@ class OfferCreateTests(TestCase):
             is_staff=True,
         )
 
+        buyer = User.objects.create(
+            name="Тестовый покупатель",
+            email="buyer@example.com",
+        )
+
         cls.product = Product.objects.create(
             name="Тестовый товар",
             description="Описание",
             country="Россия",
+            buyer_user=buyer,
         )
 
         cls.supplier = Supplier.objects.create(
@@ -229,10 +242,16 @@ class OfferUpdateArchiveTests(TestCase):
             is_staff=True,
         )
 
+        buyer = User.objects.create(
+            name="Тестовый покупатель",
+            email="buyer@example.com",
+        )
+
         cls.product = Product.objects.create(
             name="Тестовый товар",
             description="Описание",
             country="Россия",
+            buyer_user=buyer,
         )
 
         cls.supplier = Supplier.objects.create(

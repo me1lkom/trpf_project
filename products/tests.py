@@ -4,6 +4,7 @@ from django.urls import reverse
 from products.models import Product
 from offers.models import Offer
 from suppliers.models import Supplier
+from users.models import User
 
 import tempfile
 from io import BytesIO
@@ -16,16 +17,23 @@ from django.test import override_settings
 
 class ProductContextProcessorTests(TestCase):
     def test_products_count_in_context(self):
+        buyer = User.objects.create(
+            name="Тестовый покупатель",
+            email="buyer@example.com",
+        )
+
         Product.objects.create(
             name="Бумага А4",
             description="Бумага для печати",
-            country="Россия"
+            country="Россия",
+            buyer_user=buyer,
         )
 
         Product.objects.create(
             name="Ручка",
             description="Шариковая ручка",
-            country="Китай"
+            country="Китай",
+            buyer_user=buyer,
         )
 
         response = self.client.get(reverse("products:list"))
@@ -43,10 +51,16 @@ class ProductContextProcessorTests(TestCase):
 class ProductViewTests(TestCase):
     @classmethod
     def setUpTestData(cls):
+        buyer = User.objects.create(
+            name="Тестовый покупатель",
+            email="buyer@example.com",
+        )
+
         cls.product = Product.objects.create(
             name="Тестовый товар",
             description="Описание",
-            country="Россия"
+            country="Россия",
+            buyer_user=buyer,
         )
 
         supplier = Supplier.objects.create(
@@ -123,11 +137,16 @@ class ProductImageTests(TestCase):
             password="test_password_123",
             is_staff=True,
         )
+        buyer = User.objects.create(
+            name="Тестовый покупатель",
+            email="buyer@example.com",
+        )
 
         cls.product = Product.objects.create(
             name="Тестовый товар",
             description="Описание",
             country="Россия",
+            buyer_user=buyer,
         )
 
     def setUp(self):
@@ -142,6 +161,8 @@ class ProductImageTests(TestCase):
             "name": self.product.name,
             "description": self.product.description,
             "country": self.product.country,
+            "buyer_user": self.product.buyer_user_id,
+            "buyer_supplier": "",
         }
 
         self.temp_dir = tempfile.TemporaryDirectory()

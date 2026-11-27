@@ -32,9 +32,58 @@ class Product(models.Model):
         verbose_name="Изображение",
     )
 
+    buyer_user = models.ForeignKey(
+        'users.User',
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name='requested_products',
+        verbose_name="Покупатель — физическое лицо",
+    )
+
+    buyer_supplier = models.ForeignKey(
+        'suppliers.Supplier',
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name='requested_products',
+        verbose_name="Покупатель — организация",
+    )
+
+    @property
+    def buyer(self):
+        return self.buyer_user or self.buyer_supplier
+
+    @property
+    def buyer_type(self):
+        if self.buyer_user_id is not None:
+            return "Физ лицо"
+
+        if self.buyer_supplier_id is not None:
+            return "Организация"
+
+        return None
+
     class Meta:
         verbose_name = "Продукт"
         verbose_name_plural = "Продукты"
+
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    models.Q(
+                        buyer_user__isnull=False,
+                        buyer_supplier__isnull=True,
+                    )
+                    |
+                    models.Q(
+                        buyer_user__isnull=True,
+                        buyer_supplier__isnull=False,
+                    )
+                ),
+                name="product_exactly_one_buyer",
+            ),
+        ]
 
     def __str__(self) -> str:
         return str(self.name)
@@ -60,43 +109,3 @@ class Product(models.Model):
             "products:detail",
             kwargs={"slug": self.slug},
         )
-
-
-class ProductBuyers(models.Model):
-    product = models.OneToOneField(
-        Product,
-        on_delete=models.CASCADE,
-        related_name='buyer_record'
-    )
-
-    user = models.ForeignKey(
-        'users.User',
-        on_delete=models.CASCADE,
-        null=True,
-        blank=True,
-        related_name='user_buyer'
-    )
-
-    supplier = models.ForeignKey(
-        'suppliers.Supplier',
-        on_delete=models.CASCADE,
-        null=True,
-        blank=True,
-        related_name='supplier_buyer'
-    )
-
-    class Meta:
-        constraints = [
-            models.CheckConstraint(
-                condition=(
-                    ((models.Q(user__isnull=False)) &
-                     (models.Q(supplier__isnull=True)))
-                    |
-                    ((models.Q(user__isnull=True)) &
-                     (models.Q(supplier__isnull=False)))
-                ),
-                name='one_product_buyer'
-            )
-        ]
-        verbose_name = "Покупатель"
-        verbose_name_plural = "Покупатели"

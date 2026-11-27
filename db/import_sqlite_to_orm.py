@@ -23,7 +23,7 @@ django.setup()
 from users.models import User
 from offers.models import Offer
 from suppliers.models import Supplier, SupplierMember
-from products.models import Product, ProductBuyers
+from products.models import Product
 
 
 def main():
@@ -106,6 +106,11 @@ def main():
             """
         ).fetchall()
 
+        buyers_by_product = {
+            row["product_id"]: row
+            for row in product_buyers
+        }
+
         with transaction.atomic():
 
             for row in users:
@@ -131,13 +136,16 @@ def main():
                 )
 
             for row in products:
+                buyer = buyers_by_product[row["product_id"]]
+
                 Product.objects.update_or_create(
                     pk=row["product_id"],
-
                     defaults={
                         "name": row["name"],
                         "description": row["description"],
-                        "country": row["country"]
+                        "country": row["country"],
+                        "buyer_user_id": buyer["user_id"],
+                        "buyer_supplier_id": buyer["supplier_id"],
                     },
                 )
 
@@ -160,23 +168,13 @@ def main():
                     supplier_id=row["supplier_id"],
                 )
 
-            for row in product_buyers:
-                ProductBuyers.objects.update_or_create(
-                    product_id=row["product_id"],
-
-                    defaults={
-                        "user_id": row["user_id"],
-                        "supplier_id": row["supplier_id"],
-                    }
-                )
-
     print("Перенос данных завершён.")
     print(f"Пользователей: {User.objects.count()}")
     print(f"Товаров: {Product.objects.count()}")
     print(f"Поставщики: {Supplier.objects.count()}")
     print(f"Предложений: {Offer.objects.count()}")
     print(f"Работники поставщиков: {SupplierMember.objects.count()}")
-    print(f"Покупатели: {ProductBuyers.objects.count()}")
-    
+
+
 if __name__ == "__main__":
     main()

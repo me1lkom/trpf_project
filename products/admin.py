@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.db.models import Count
-from .models import Product, ProductBuyers
+from .models import Product
 from offers.models import Offer
 
 
@@ -17,20 +17,23 @@ class OfferInline(admin.TabularInline):
     can_delete = False
 
 
-class ProductBuyersInline(admin.TabularInline):
-    model = ProductBuyers
-    fields = (
-        "user",
-        "supplier",
-    )
-    extra = 0
-    can_delete = False
-
-
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
-    list_display = ("id", "name", "description", "country", "offers_count", )
-    search_fields = ("name", "description", )
+    list_display = (
+        "id",
+        "name",
+        "description",
+        "country",
+        "buyer",
+        "buyer_type",
+        "offers_count",
+    )
+    search_fields = (
+        "name",
+        "description",
+        "buyer_user__name",
+        "buyer_supplier__name",
+    )
     list_filter = ("country",)
     list_display_links = ("name", )
     list_editable = ("country", )
@@ -39,13 +42,17 @@ class ProductAdmin(admin.ModelAdmin):
     list_per_page = 20
     view_on_site = True
 
-    inlines = (OfferInline, ProductBuyersInline, )
+    inlines = (OfferInline, )
 
     actions = ("set_country_russia",)
 
     def get_queryset(self, request):
         qs = super().get_queryset(request)
-        return qs.annotate(
+
+        return qs.select_related(
+            "buyer_user",
+            "buyer_supplier",
+        ).annotate(
             offers_total=Count("offers")
         )
 
@@ -62,14 +69,10 @@ class ProductAdmin(admin.ModelAdmin):
             f"Обновлено товаров: {updated}"
         )
 
+    @admin.display(description="Покупатель")
+    def buyer(self, obj):
+        return obj.buyer
 
-@admin.register(ProductBuyers)
-class ProductBuyersAdmin(admin.ModelAdmin):
-    list_display = ("id", "product", "user", "supplier", )
-    search_fields = (
-        "product__name",
-        "user__name",
-        "supplier__name",
-    )
-    ordering = ("id", )
-    list_per_page = 20
+    @admin.display(description="Тип покупателя")
+    def buyer_type(self, obj):
+        return obj.buyer_type

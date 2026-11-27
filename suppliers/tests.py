@@ -19,7 +19,8 @@ class SupplierTests(TestCase):
         product = Product.objects.create(
             name="Тестовый товар",
             description="Описание",
-            country="Россия"
+            country="Россия",
+            buyer_supplier=cls.supplier,
         )
 
         cls.active_offer = Offer.objects.create(

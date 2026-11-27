@@ -12,6 +12,8 @@ class ProductForm(forms.ModelForm):
             "description",
             "country",
             "image",
+            "buyer_user",
+            "buyer_supplier",
         )
 
         widgets = {
@@ -30,4 +32,17 @@ class ProductForm(forms.ModelForm):
             "image": forms.ClearableFileInput(
                 attrs={"class": "form-control"}
             ),
+            "buyer_user": forms.Select(
+                attrs={"class": "form-select"}
+            ),
+            "buyer_supplier": forms.Select(
+                attrs={"class": "form-select"}
+            ),
+        }
+
+        help_texts = {
+            "buyer_user":
+                "Укажите покупателя, если он является физическим лицом.",
+            "buyer_supplier":
+                "Укажите покупателя, если он является организацией.",
         }

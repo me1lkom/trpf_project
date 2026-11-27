@@ -85,8 +85,8 @@ def offer_details(request: HttpRequest, offer_id: int) -> HttpResponse:
         .select_related(
             'product',
             'supplier',
-            'product__buyer_record__user',
-            'product__buyer_record__supplier'
+            'product__buyer_user',
+            'product__buyer_supplier'
         )
         .annotate(
             min_order_price=F("price")*F("min_lots")
@@ -94,17 +94,8 @@ def offer_details(request: HttpRequest, offer_id: int) -> HttpResponse:
         pk=offer_id
     )
 
-    buyer = getattr(offer.product, 'buyer_record', None)
-
-    if buyer is None:
-        buyers_name = None
-        buyers_type = None
-    elif buyer.user_id is not None:
-        buyers_name = buyer.user.name
-        buyers_type = 'Физ лицо'
-    else:
-        buyers_name = buyer.supplier.name
-        buyers_type = 'Организация'
+    buyers_name = offer.product.buyer.name
+    buyers_type = offer.product.buyer_type
 
     context = {
         'offer': offer,
