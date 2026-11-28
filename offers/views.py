@@ -110,8 +110,8 @@ class OfferDetailView(DataMixin, DetailView):
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
         context = super().get_context_data(**kwargs)
 
-        context["buyer_name"] = self.object.product.buyer.name
-        context["buyer_type"] = self.object.product.buyer_type
+        context["buyes_name"] = self.object.product.buyer.name
+        context["buyers_type"] = self.object.product.buyer_type
 
         return self.get_mixin_context(
             context,
@@ -127,7 +127,6 @@ class OfferCreateView(DataMixin, CreateView):
     form_class = OfferForm
     template_name = "offers/offer_form.html"
     context_object_name = "offer"
-    pk_url_kwarg = "offer_id"
 
     def form_valid(self, form):
         form.instance.status = Offer.Status.ACTIVE

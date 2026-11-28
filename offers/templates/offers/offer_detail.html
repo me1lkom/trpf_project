@@ -1,13 +1,5 @@
 {% extends 'base.html' %}
 
-{% block title %}
-  {% if offer %}
-    {{ offer.product.name }} — Сервис сравнения предложений
-  {% else %}
-    Предложение не найдено
-  {% endif %}
-{% endblock %}
-
 {% block content %}
   <div class="card">
     <div class="card-body">
