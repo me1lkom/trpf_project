@@ -4,6 +4,14 @@ from . import views
 app_name = 'suppliers'
 
 urlpatterns = [
-    path('', views.supplier_list, name='list'),
-    path('<int:supplier_id>/', views.supplier_details, name='detail')
+    path(
+        '',
+        views.SupplierListView.as_view(),
+        name='list'
+    ),
+    path(
+        '<int:supplier_id>/',
+        views.SupplierDetailView.as_view(),
+        name='detail'
+    )
 ]

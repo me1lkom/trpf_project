@@ -1,106 +1,96 @@
-from django.shortcuts import render, get_object_or_404, redirect
+from typing import Any
 from django.contrib.admin.views.decorators import staff_member_required
-from django.http import HttpRequest, HttpResponse
+from django.utils.decorators import method_decorator
+from django.views.generic import ListView, DetailView, UpdateView
 from django.db.models import QuerySet, Min, Max, Avg
 from django.db.models.functions import Round
 from products.models import Product
 from offers.models import Offer
 from .forms import ProductForm
+from config.utils import DataMixin
 
 
-def product_list(request: HttpRequest) -> HttpResponse:
-    products: QuerySet[Product] = Product.objects.all().order_by('id')
+class ProductListView(DataMixin, ListView):
+    model = Product
+    template_name = "products/product_list.html"
+    context_object_name = "products"
+    ordering = "id"
 
-    context: dict[str, QuerySet[Product]] = {
-        'products': products,
+    title_page = "Товары"
+
+    extra_context = {
+        "page_description": "Просмотр товаров"
     }
 
-    return render(request, 'products/product_list.html', context)
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+
+        context["total_products"] = context["paginator"].count
+
+        return context
 
 
-def product_details(request: HttpRequest, slug: str) -> HttpResponse:
-    product: Product = get_object_or_404(
-        Product.objects.select_related(
-            'buyer_user',
-            'buyer_supplier'
-        ),
-        slug=slug
-    )
+class ProductDetailView(DataMixin, DetailView):
+    model = Product
+    template_name = "products/product_detail.html"
+    context_object_name = "product"
+    slug_field = "slug"
+    slug_url_kwarg = "slug"
 
-    product_id = product.pk
-
-    buyers_name = product.buyer.name
-    buyers_type = product.buyer_type
-
-    order_by = {
-        'default': 'id',
-        'price': 'price',
-        'delivery': 'delivery_time_days'
-    }
-
-    sort = request.GET.get('sort', 'default')
-    sorting = order_by.get(sort, order_by['default'])
-
-    offers: QuerySet[Offer] = (
-        Offer.objects
-        .active()
-        .filter(product_id=product_id)
-        .select_related('supplier')
-        .order_by(sorting)
-    )
-
-    price_stat = (
-        Offer.objects
-        .active()
-        .filter(product_id=product_id)
-        .aggregate(
-            min_price=Min('price'),
-            max_price=Max('price'),
-            avg_price=Round(Avg('price'), 2),
-        )
-    )
-
-    context = {
-        'product': product,
-        'offers': offers,
-        'buyers_name': buyers_name,
-        'buyers_type': buyers_type,
-        'price_stat': price_stat
-    }
-
-    return render(
-        request,
-        'products/product_detail.html',
-        context
-    )
-
-
-@staff_member_required
-def product_update(request: HttpRequest, slug: str) -> HttpResponse:
-    product = get_object_or_404(
-        Product,
-        slug=slug,
-    )
-
-    if request.method == "POST":
-        form = ProductForm(
-            request.POST,
-            request.FILES,
-            instance=product,
+    def get_queryset(self) -> QuerySet:
+        return Product.objects.select_related(
+            "buyer_user",
+            "buyer_supplier",
         )
 
-        if form.is_valid():
-            form.save()
+    def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
+        context = super().get_context_data(**kwargs)
 
-            return redirect(product.get_absolute_url())
-    else:
-        form = ProductForm(instance=product)
+        product = self.object
 
-    return render(
-        request,
-        "products/product_form.html",
-        {
-            "form": form,
-            "product": product,
-        },
-    )
+        order_by = {
+            'default': 'id',
+            'price': 'price',
+            'delivery': 'delivery_time_days'
+        }
+
+        sort = self.request.GET.get('sort', 'default')
+        sorting = order_by.get(sort, order_by['default'])
+
+        offers = (
+            Offer.objects
+            .active()
+            .filter(product_id=product.pk)
+        )
+
+        context["offers"] = (
+            offers
+            .select_related("supplier")
+            .order_by(sorting)
+        )
+
+        context["price_stat"] = offers.aggregate(
+            min_price=Min("price"),
+            max_price=Max("price"),
+            avg_price=Round(Avg("price"), 2),
+        )
+
+        context["buyers_name"] = product.buyer.name
+        context["buyers_type"] = product.buyer_type
+
+        return self.get_mixin_context(
+            context,
+            title=self.object.name,
+        )
+
+
+@method_decorator(staff_member_required, name="dispatch")
+class ProductUpdateView(DataMixin, UpdateView):
+    title_page = "Редактирование товара"
+
+    model = Product
+    form_class = ProductForm
+    template_name = "products/product_form.html"
+    context_object_name = "product"
+    slug_field = "slug"
+    slug_url_kwarg = "slug"

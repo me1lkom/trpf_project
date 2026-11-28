@@ -4,9 +4,13 @@ from . import views
 app_name = 'offers'
 
 urlpatterns = [
-    path('', views.offer_list, name='list'),
-    path('create/', views.offer_create, name='create'),
-    path('<int:offer_id>/edit/', views.offer_update, name='update'),
+    path('', views.OfferListView.as_view(), name='list'),
+    path('create/', views.OfferCreateView.as_view(), name='create'),
+    path(
+        '<int:offer_id>/edit/',
+        views.OfferUpdateView.as_view(),
+        name='update'
+    ),
     path('<int:offer_id>/archive/', views.offer_archive, name='archive'),
-    path('<int:offer_id>/', views.offer_details, name='detail')
+    path('<int:offer_id>/', views.OfferDetailView.as_view(), name='detail')
 ]

@@ -4,18 +4,18 @@ from .models import Product
 from offers.models import Offer
 
 
-def __init__(self, *args, **kwargs):
-    super().__init__(*args, **kwargs)
-
-    if "selected_offer" in self.fields:
-        self.fields["selected_offer"].queryset = (
-            Offer.objects.active().filter(
-                product_id=self.instance.pk,
-            )
-        )
-
-
 class ProductForm(forms.ModelForm):
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        if "selected_offer" in self.fields:
+            self.fields["selected_offer"].queryset = (
+                Offer.objects.active().filter(
+                    product_id=self.instance.pk
+                )
+            )
+
     class Meta:
         model = Product
 

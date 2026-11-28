@@ -5,7 +5,11 @@ from . import views
 app_name = 'products'
 
 urlpatterns = [
-    path('', views.product_list, name='list'),
-    path('<slug:slug>/edit/', views.product_update, name='update',),
-    path('<slug:slug>/', views.product_details, name='detail'),
+    path('', views.ProductListView.as_view(), name='list'),
+    path(
+        '<slug:slug>/edit/',
+        views.ProductUpdateView.as_view(),
+        name='update'
+    ),
+    path('<slug:slug>/', views.ProductDetailView.as_view(), name='detail'),
 ]

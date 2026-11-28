@@ -1,60 +1,72 @@
-from django.shortcuts import render, get_object_or_404
-from django.http import HttpRequest, HttpResponse
+from typing import Any
+from django.views.generic import ListView, DetailView
 from django.db.models import QuerySet, Prefetch
-from suppliers.models import Supplier, SupplierMember
+from suppliers.models import Supplier
 from offers.models import Offer
+from config.utils import DataMixin
 
 
-def supplier_list(request: HttpRequest) -> HttpResponse:
-    searching_supplier = request.GET.get('search', default='').strip()
+class SupplierListView(DataMixin, ListView):
+    model = Supplier
+    template_name = "suppliers/supplier_list.html"
+    context_object_name = "suppliers"
 
-    suppliers: QuerySet[Supplier]
+    title_page = "Поставщики"
 
-    if searching_supplier == '':
-        suppliers = (
-            Supplier
-            .objects
-            .all()
-        )
-    else:
-        suppliers = (
-            Supplier
-            .objects
-            .filter(name__icontains=searching_supplier)
-        )
-
-    context: dict[str, QuerySet[Supplier] | str] = {
-        'suppliers': suppliers,
-        'searching_supplier': searching_supplier
+    extra_context = {
+        "page_description": "Просмотр поставщиков с поиском по названию"
     }
 
-    return render(request, "suppliers/supplier_list.html", context)
+    def get_queryset(self) -> QuerySet:
+        self.searching_supplier = self.request.GET.get(
+            'search', default=''
+        ).strip()
+
+        suppliers = Supplier.objects.all()
+
+        if self.searching_supplier:
+            suppliers = suppliers.filter(
+                name__icontains=self.searching_supplier
+            )
+
+        return suppliers.order_by("id")
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+
+        context["searching_supplier"] = self.searching_supplier
+        context["total_suppliers"] = context["paginator"].count
+
+        return context
 
 
-def supplier_details(request: HttpRequest, supplier_id: int) -> HttpResponse:
-    supplier: Supplier = get_object_or_404(
-        Supplier.objects.prefetch_related(
+class SupplierDetailView(DataMixin, DetailView):
+    model = Supplier
+    template_name = "suppliers/supplier_detail.html"
+    context_object_name = "supplier"
+    pk_url_kwarg = "supplier_id"
+
+    def get_queryset(self) -> QuerySet:
+        return Supplier.objects.prefetch_related(
             Prefetch(
-                'offers',
-                queryset=(Offer.objects.active().select_related("product")),
+                "offers",
+                queryset=(
+                    Offer.objects
+                    .active()
+                    .select_related("product")
+                ),
                 to_attr="active_offers",
             ),
-            'members__user',
-        ),
-        pk=supplier_id
-    )
+            "members__user",
+        )
 
-    offers: QuerySet[Offer] = supplier.active_offers
-    members: QuerySet[SupplierMember] = supplier.members.all()
+    def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
+        context = super().get_context_data(**kwargs)
 
-    context = {
-        'supplier': supplier,
-        'offers': offers,
-        'members': members
-    }
+        context["offers"] = self.object.active_offers
+        context["members"] = self.object.members.all()
 
-    return render(
-        request,
-        'suppliers/supplier_detail.html',
-        context,
-    )
+        return self.get_mixin_context(
+            context,
+            title=self.object.name,
+        )

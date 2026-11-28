@@ -1,20 +1,22 @@
 {% extends 'base.html' %}
 
-{% block title %}
-  Поставщики
-{% endblock %}
-
 {% block content %}
-  <h1>Поставщики</h1>
+  <h1>{{ title }}</h1>
+  <p>{{ page_description }}</p>
   <form class="d-flex mb-3" method="get">
     <div class="input-group">
       <input type="search" name="search" class="form-control" placeholder="Поиск..." value="{{ searching_supplier }}" />
       <button class="btn btn-primary" type="submit">Найти</button>
     </div>
   </form>
+
+  <p>Найдено поставщиков: {{ total_suppliers }}</p>
+
   {% for supplier in suppliers %}
     {% include 'suppliers/includes/supplier_card.html' %}
   {% empty %}
     <p>Поставщики не найдены</p>
   {% endfor %}
+
+  {% include 'includes/pagination.html' %}
 {% endblock %}

@@ -1,18 +1,16 @@
-{% extends "base.html" %}
-
-{% block title %}
-    Список товаров
-{% endblock %}
-
+{% extends 'base.html' %}
 
 {% block content %}
-    <h1>Товары</h1>
+  <h1>{{ title }}</h1>
+  <p>{{ page_description }}</p>
 
-    <p>Всего товаров: {{ products|length }}</p>
+  <p>Всего товаров: {{ total_products }}</p>
 
-    {% for product in products %}
-        {% include "products/includes/product_card.html" %}
-    {% empty %}
-        <p>Товары не найдены.</p>
-    {% endfor %}
+  {% for product in products %}
+    {% include 'products/includes/product_card.html' %}
+  {% empty %}
+    <p>Товары не найдены.</p>
+  {% endfor %}
+
+  {% include 'includes/pagination.html' %}
 {% endblock %}

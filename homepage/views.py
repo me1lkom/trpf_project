@@ -5,10 +5,11 @@ from suppliers.models import Supplier
 from products.models import Product
 from offers.models import Offer
 from users.models import User
+from django.views.generic import TemplateView
 
 
-def index(request: HttpRequest) -> HttpResponse:
-    return render(request, 'homepage/index.html')
+class HomePageView(TemplateView):
+    template_name = "homepage/index.html"
 
 
 def statistics(request: HttpRequest) -> HttpResponse:
