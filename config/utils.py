@@ -1,16 +1,22 @@
+from typing import Any
+from collections.abc import Mapping
+
+
 class DataMixin:
-    title_page = None
-    paginate_by = 5
-    allow_empty = True
-    extra_context = {}
+    title_page: str | None = None
+    paginate_by: int | None = 5
+    allow_empty: bool = True
+    extra_context: Mapping[str, Any] | None = None
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
-        self.extra_context = self.extra_context.copy()
+        extra_context = dict(self.extra_context or {})
 
         if self.title_page:
-            self.extra_context["title"] = self.title_page
+            extra_context["title"] = self.title_page
+
+        self.extra_context = extra_context
 
     def get_mixin_context(self, context, **kwargs):
         if self.title_page:
