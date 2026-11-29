@@ -110,7 +110,7 @@ class OfferDetailView(DataMixin, DetailView):
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
         context = super().get_context_data(**kwargs)
 
-        context["buyes_name"] = self.object.product.buyer.name
+        context["buyers_name"] = self.object.product.buyer.name
         context["buyers_type"] = self.object.product.buyer_type
 
         return self.get_mixin_context(
