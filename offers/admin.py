@@ -6,6 +6,7 @@ from .models import Offer
 class OfferAdmin(admin.ModelAdmin):
     list_display = (
         "id",
+        "order",
         "product",
         "product_country",
         "supplier",
@@ -13,15 +14,35 @@ class OfferAdmin(admin.ModelAdmin):
         "min_lots",
         "delivery_time_days",
         "status",
+        "order_deleted",
     )
-    list_display_links = ("id", "product", "supplier",)
-    list_filter = ("product", "supplier", "status", )
-    list_select_related = ("product", "supplier", )
-    autocomplete_fields = ("product", "supplier", )
-    search_fields = ("product__name", "supplier__name", )
+
+    list_display_links = ("id", "order", "supplier")
+
+    list_display_links = ("id", "order", "supplier")
+    list_filter = ("order__product", "supplier", "status")
+    list_select_related = ("order__product", "supplier")
+    autocomplete_fields = ("order", "supplier")
+
+    search_fields = (
+        "order__product__name",
+        "supplier__name",
+    )
+
     ordering = ("id", )
     list_per_page = 20
 
-    @admin.display(description="Страна", )
+    @admin.display(description="Товар")
+    def product(self, obj):
+        return obj.order.product
+
+    @admin.display(description="Страна")
     def product_country(self, obj):
-        return obj.product.country
+        return obj.order.product.country
+
+    @admin.display(
+        description="Заказ удалён",
+        boolean=True,
+    )
+    def order_deleted(self, obj):
+        return obj.order.deleted_at is not None

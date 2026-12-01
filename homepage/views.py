@@ -11,6 +11,8 @@ from django.views.generic import TemplateView
 class HomePageView(TemplateView):
     template_name = "homepage/index.html"
 
+    # statistics
+
 
 def statistics(request: HttpRequest) -> HttpResponse:
 

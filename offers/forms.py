@@ -28,16 +28,6 @@ class OfferFilterForm(forms.Form):
         }),
     )
 
-    country = forms.CharField(
-        required=False,
-        max_length=100,
-        label="Страна производства",
-        widget=forms.TextInput(attrs={
-            "class": "form-control",
-            "placeholder": "Например, Китай",
-        }),
-    )
-
     exclude_supplier = forms.ModelChoiceField(
         queryset=Supplier.objects.order_by("name"),
         required=False,
@@ -69,7 +59,6 @@ class OfferForm(forms.ModelForm):
         model = Offer
 
         fields = (
-            "product",
             "supplier",
             "price",
             "min_lots",
@@ -77,38 +66,10 @@ class OfferForm(forms.ModelForm):
         )
 
         labels = {
-            "product": "Товар",
             "supplier": "Поставщик",
             "price": "Цена, ₽",
             "min_lots": "Минимальная партия",
             "delivery_time_days": "Срок доставки, дней",
-        }
-
-        widgets = {
-            "product": forms.Select(
-                attrs={"class": "form-select"}
-            ),
-            "supplier": forms.Select(
-                attrs={"class": "form-select"}
-            ),
-            "price": forms.NumberInput(
-                attrs={
-                    "class": "form-control",
-                    "step": "0.01",
-                }
-            ),
-            "min_lots": forms.NumberInput(
-                attrs={
-                    "class": "form-control",
-                    "step": "0.01",
-                }
-            ),
-            "delivery_time_days": forms.NumberInput(
-                attrs={
-                    "class": "form-control",
-                    "min": "0",
-                }
-            ),
         }
 
     def clean_price(self):

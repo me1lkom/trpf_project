@@ -1,5 +1,6 @@
 from django.db import models
 from django.db import transaction
+from django.core.exceptions import ValidationError
 
 
 class OfferQuerySet(models.QuerySet):
@@ -34,9 +35,9 @@ class Offer(models.Model):
         PAUSED = "paused", "Приостановлено"
         ARCHIVED = "archived", "В архиве"
 
-    product = models.ForeignKey(
-        'products.Product',
-        on_delete=models.CASCADE,
+    order = models.ForeignKey(
+        'products.Order',
+        on_delete=models.PROTECT,
         related_name='offers'
     )
 
@@ -77,15 +78,20 @@ class Offer(models.Model):
 
     @transaction.atomic
     def save(self, *args, **kwargs):
-        from products.models import Product
+        from products.models import Order, OrderStatus
 
         super().save(*args, **kwargs)
 
-        products = Product.objects.filter(
+        orders = Order.objects.filter(
             selected_offer_id=self.pk,
         )
 
         if self.status == self.Status.ACTIVE:
-            products = products.exclude(pk=self.product_id)
+            orders = orders.exclude(pk=self.order_id)
 
-        products.update(selected_offer=None)
+        if orders.filter(status=OrderStatus.COMPLETED).exists():
+            raise ValidationError(
+                "Нельзя отменить выбор предложения завершённого заказа."
+            )
+
+        orders.update(selected_offer=None)
